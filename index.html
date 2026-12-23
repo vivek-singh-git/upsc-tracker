@@ -566,9 +566,43 @@
     }
     .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
 
+    .sync-pill { padding: 7px 10px; }
+    .sync-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--muted);
+      flex-shrink: 0;
+    }
+    .sync-dot.synced { background: var(--green); }
+    .sync-dot.syncing { background: var(--amber); animation: syncPulse 1s ease-in-out infinite; }
+    .sync-dot.error { background: var(--red); }
+    @keyframes syncPulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+
+    .cloud-card {
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 12px;
+      margin: 12px 0;
+    }
+    .cloud-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 700;
+      margin-bottom: 4px;
+    }
+    .cloud-sub { font-size: 12px; color: var(--muted); line-height: 1.4; }
+    .cloud-err { font-size: 11.5px; color: var(--red); margin-top: 6px; line-height: 1.35; }
+    .cloud-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+
     @media (max-width: 440px) {
       .exam-days-big { font-size: 32px; }
       .summary-grid { gap: 8px; }
+      .sync-pill .sync-text { display: none; }
     }
   </style>
 </head>
@@ -580,6 +614,10 @@
       <span id="todayDateSub"></span>
     </div>
     <div class="header-actions">
+      <button class="pill-btn sync-pill" id="syncStatusBtn" type="button" title="Cloud Sync Status" aria-label="Cloud Sync Status">
+        <span class="sync-dot" id="syncDot"></span>
+        <span class="sync-text" id="syncLabel">Local</span>
+      </button>
       <button class="pill-btn" id="modePill" type="button">Full-Time</button>
       <button class="icon-btn" id="openSettingsBtn" type="button" aria-label="Settings">⚙</button>
     </div>
@@ -822,6 +860,23 @@
       </div>
     </div>
     <button class="btn" id="settingsEditExamBtn" type="button" style="width: 100%; margin-bottom: 10px;">⏳ Configure Exam Countdown</button>
+    <div class="cloud-card" id="cloudCard">
+      <div class="cloud-head">
+        <span>☁ Cloud Sync (Firebase)</span>
+        <span class="badge badge-primary" id="cloudBadge">Local</span>
+      </div>
+      <div class="cloud-sub" id="cloudStatusText">Checking cloud sync configuration…</div>
+      <div class="cloud-sub" id="cloudLastSynced" style="display: none; margin-top: 2px;"></div>
+      <div class="cloud-err" id="cloudErrorText" style="display: none;"></div>
+      <div class="cloud-actions" id="cloudSignedOutActions" style="display: none;">
+        <button class="btn btn-primary" id="googleSignInBtn" type="button">Sign in with Google</button>
+        <button class="btn" id="guestSignInBtn" type="button">Guest Sync</button>
+      </div>
+      <div class="cloud-actions" id="cloudSignedInActions" style="display: none;">
+        <button class="btn" id="syncNowBtn" type="button">Sync Now</button>
+        <button class="btn btn-danger" id="signOutBtn" type="button">Sign Out</button>
+      </div>
+    </div>
     <div class="row-2" style="margin-bottom: 10px;">
       <button class="btn" id="exportJsonBtn" type="button">Export JSON</button>
       <label class="btn" style="cursor: pointer;">
@@ -837,8 +892,11 @@
 
   <div class="toast" id="toast"></div>
 
+  <script src="./firebase-config.js"></script>
   <script>
     const STORAGE_KEY = 'upsc_planner_tracker_data';
+    const META_KEY = 'upsc_planner_tracker_meta';
+    const CLIENT_ID = Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
     const PAPERS = ['All', 'GS1', 'GS2', 'GS3', 'GS4', 'Prelims', 'CSAT', 'Essay', 'Optional', 'Other'];
 
     const TIMETABLES = {
@@ -985,6 +1043,33 @@
       };
     }
 
+    function loadMeta() {
+      try {
+        const raw = localStorage.getItem(META_KEY);
+        if (!raw) return { updatedAt: 0 };
+        const parsed = JSON.parse(raw);
+        return { updatedAt: Number(parsed?.updatedAt) || 0 };
+      } catch {
+        return { updatedAt: 0 };
+      }
+    }
+
+    function saveMeta(updatedAt) {
+      localMeta.updatedAt = updatedAt;
+      try {
+        localStorage.setItem(META_KEY, JSON.stringify({ updatedAt }));
+      } catch {}
+    }
+
+    function hasUserData(st) {
+      if (!st || typeof st !== 'object') return false;
+      if (Array.isArray(st.revisions) && st.revisions.length > 0) return true;
+      if (Array.isArray(st.subjects) && (st.subjects.length !== 11 || st.subjects.some(s => (Number(s.completed) || 0) > 0))) return true;
+      if (Array.isArray(st.checklist) && (st.checklist.length !== 11 || st.checklist.some(c => c.checked))) return true;
+      if (st.exam && Array.isArray(st.exam.milestones) && st.exam.milestones.length > 0) return true;
+      return false;
+    }
+
     function loadState() {
       try {
         const str = localStorage.getItem(STORAGE_KEY);
@@ -994,11 +1079,19 @@
       }
     }
 
-    function saveState() {
+    let localMeta = loadMeta();
+
+    function saveState(opts = {}) {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
       } catch {
         showToast('Could not save (storage full or blocked)');
+      }
+      if (!opts.fromCloud) {
+        saveMeta(Date.now());
+        if (typeof window.__upscCloudScheduleSave === 'function') {
+          window.__upscCloudScheduleSave();
+        }
       }
     }
 
@@ -1409,6 +1502,7 @@
     document.getElementById('editExamBtn').addEventListener('click', openExamSheet);
     document.getElementById('settingsEditExamBtn').addEventListener('click', openExamSheet);
     document.getElementById('openSettingsBtn').addEventListener('click', openSettingsSheet);
+    document.getElementById('syncStatusBtn').addEventListener('click', openSettingsSheet);
     document.getElementById('modePill').addEventListener('click', () => {
       state.mode = state.mode === 'full' ? 'working' : 'full';
       saveState();
@@ -1615,6 +1709,392 @@
 
     renderAll();
     setInterval(renderExamTimer, 1000);
+
+    // Bridge for Firebase Cloud Sync module
+    window.__upscGetState = () => state;
+    window.__upscGetUpdatedAt = () => localMeta.updatedAt;
+    window.__upscHasUserData = hasUserData;
+    window.__upscGetClientId = () => CLIENT_ID;
+    window.__upscShowToast = showToast;
+    window.__upscApplyCloudState = (rawState, updatedAt) => {
+      state = normalizeState(rawState);
+      saveMeta(Number(updatedAt) || Date.now());
+      saveState({ fromCloud: true });
+      renderAll();
+    };
+  </script>
+
+  <script type="module">
+    const syncDot = document.getElementById('syncDot');
+    const syncLabel = document.getElementById('syncLabel');
+    const cloudBadge = document.getElementById('cloudBadge');
+    const cloudStatusText = document.getElementById('cloudStatusText');
+    const cloudLastSynced = document.getElementById('cloudLastSynced');
+    const cloudErrorText = document.getElementById('cloudErrorText');
+    const signedOutActions = document.getElementById('cloudSignedOutActions');
+    const signedInActions = document.getElementById('cloudSignedInActions');
+    const googleSignInBtn = document.getElementById('googleSignInBtn');
+    const guestSignInBtn = document.getElementById('guestSignInBtn');
+    const syncNowBtn = document.getElementById('syncNowBtn');
+    const signOutBtn = document.getElementById('signOutBtn');
+
+    function setSyncUI({ state = 'local', label = 'Local', badge = 'Local', badgeCls = 'badge-primary', message = '', error = '', signedIn = null, syncedAt = null }) {
+      syncDot.className = 'sync-dot' + (state === 'synced' ? ' synced' : state === 'syncing' ? ' syncing' : state === 'error' ? ' error' : '');
+      syncLabel.textContent = label;
+      cloudBadge.textContent = badge;
+      cloudBadge.className = `badge ${badgeCls}`;
+      if (message) cloudStatusText.textContent = message;
+      if (error) {
+        cloudErrorText.textContent = error;
+        cloudErrorText.style.display = 'block';
+      } else {
+        cloudErrorText.style.display = 'none';
+      }
+      if (syncedAt) {
+        cloudLastSynced.textContent = `Last synced: ${new Date(syncedAt).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit', second: '2-digit' })}`;
+        cloudLastSynced.style.display = 'block';
+      } else if (signedIn === false) {
+        cloudLastSynced.style.display = 'none';
+      }
+      if (signedIn === true) {
+        signedOutActions.style.display = 'none';
+        signedInActions.style.display = 'grid';
+      } else if (signedIn === false) {
+        signedOutActions.style.display = 'grid';
+        signedInActions.style.display = 'none';
+      } else {
+        signedOutActions.style.display = 'none';
+        signedInActions.style.display = 'none';
+      }
+    }
+
+    function isConfigReady(cfg) {
+      if (!cfg || typeof cfg !== 'object') return false;
+      const required = ['apiKey', 'authDomain', 'projectId', 'appId'];
+      return required.every(k => {
+        const v = String(cfg[k] || '').trim();
+        return v.length > 0 && !v.startsWith('YOUR_');
+      });
+    }
+
+    function friendlyError(err) {
+      const code = err?.code || '';
+      if (code === 'auth/unauthorized-domain') {
+        return `Add "${location.hostname}" to Firebase Console → Authentication → Settings → Authorized domains.`;
+      }
+      if (code === 'auth/operation-not-allowed') {
+        return 'Enable this sign-in provider in Firebase Console → Authentication → Sign-in method.';
+      }
+      if (code === 'auth/popup-closed-by-user') {
+        return 'Sign-in popup was closed before completing.';
+      }
+      if (code === 'permission-denied') {
+        return 'Firestore rules blocked access. Check firestore.rules deployment.';
+      }
+      if (code === 'unavailable' || !navigator.onLine) {
+        return 'Offline — changes are saved locally and will sync when back online.';
+      }
+      return err?.message || 'Cloud sync error occurred.';
+    }
+
+    const cfg = window.UPSC_FIREBASE_CONFIG;
+    if (!isConfigReady(cfg)) {
+      setSyncUI({
+        state: 'local',
+        label: 'Local',
+        badge: 'Local Only',
+        badgeCls: 'badge-amber',
+        message: 'Data is saved on this device via localStorage. Add Firebase config to enable cloud sync.',
+        signedIn: null
+      });
+    } else {
+      try {
+        const [
+          { initializeApp },
+          { getAuth, onAuthStateChanged, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, signInAnonymously, signOut },
+          { getFirestore, doc, getDoc, setDoc, onSnapshot }
+        ] = await Promise.all([
+          import('https://www.gstatic.com/firebasejs/13.5.1/firebase-app.js'),
+          import('https://www.gstatic.com/firebasejs/13.5.1/firebase-auth.js'),
+          import('https://www.gstatic.com/firebasejs/13.5.1/firebase-firestore.js')
+        ]);
+
+        const app = initializeApp(cfg);
+        const auth = getAuth(app);
+        const db = getFirestore(app);
+        const googleProvider = new GoogleAuthProvider();
+
+        let currentUser = null;
+        let userDocRef = null;
+        let unsubSnapshot = null;
+        let saveTimer = null;
+        let pendingSave = false;
+        let lastPushedAt = 0;
+
+        getRedirectResult(auth).catch(() => {});
+
+        function userLabel(user) {
+          if (!user) return '';
+          if (user.isAnonymous) return 'Guest account';
+          return user.email || user.displayName || 'Signed in';
+        }
+
+        async function pushToCloud({ silent = false } = {}) {
+          if (!currentUser || !userDocRef) return;
+          if (!navigator.onLine) {
+            pendingSave = true;
+            setSyncUI({
+              state: 'error',
+              label: 'Offline',
+              badge: 'Offline',
+              badgeCls: 'badge-amber',
+              message: `Signed in as ${userLabel(currentUser)}. Waiting for internet.`,
+              signedIn: true
+            });
+            return;
+          }
+          const updatedAt = window.__upscGetUpdatedAt() || Date.now();
+          lastPushedAt = updatedAt;
+          pendingSave = false;
+          setSyncUI({
+            state: 'syncing',
+            label: 'Syncing…',
+            badge: 'Syncing',
+            badgeCls: 'badge-amber',
+            message: `Signed in as ${userLabel(currentUser)}`,
+            signedIn: true
+          });
+          try {
+            await setDoc(userDocRef, {
+              state: window.__upscGetState(),
+              updatedAt,
+              clientId: window.__upscGetClientId(),
+              schemaVersion: 2
+            });
+            setSyncUI({
+              state: 'synced',
+              label: 'Synced',
+              badge: 'Synced',
+              badgeCls: 'badge-green',
+              message: `Signed in as ${userLabel(currentUser)}`,
+              signedIn: true,
+              syncedAt: updatedAt
+            });
+            if (!silent) window.__upscShowToast('Synced to Firebase');
+          } catch (err) {
+            pendingSave = true;
+            setSyncUI({
+              state: 'error',
+              label: 'Error',
+              badge: 'Sync Error',
+              badgeCls: 'badge-red',
+              message: `Signed in as ${userLabel(currentUser)}`,
+              error: friendlyError(err),
+              signedIn: true
+            });
+          }
+        }
+
+        function scheduleSave() {
+          if (!currentUser || !userDocRef) return;
+          pendingSave = true;
+          clearTimeout(saveTimer);
+          setSyncUI({
+            state: 'syncing',
+            label: 'Syncing…',
+            badge: 'Pending',
+            badgeCls: 'badge-amber',
+            message: `Signed in as ${userLabel(currentUser)}`,
+            signedIn: true
+          });
+          saveTimer = setTimeout(() => { pushToCloud({ silent: true }); }, 800);
+        }
+
+        window.__upscCloudScheduleSave = scheduleSave;
+
+        async function initialSyncAndListen() {
+          if (!currentUser || !userDocRef) return;
+          setSyncUI({
+            state: 'syncing',
+            label: 'Syncing…',
+            badge: 'Connecting',
+            badgeCls: 'badge-amber',
+            message: `Signed in as ${userLabel(currentUser)}`,
+            signedIn: true
+          });
+          try {
+            const snap = await getDoc(userDocRef);
+            const localState = window.__upscGetState();
+            const localUpdatedAt = window.__upscGetUpdatedAt() || 0;
+            const localHasData = window.__upscHasUserData(localState);
+
+            if (!snap.exists()) {
+              await pushToCloud({ silent: true });
+            } else {
+              const data = snap.data() || {};
+              const cloudUpdatedAt = Number(data.updatedAt) || 0;
+              const cloudHasData = window.__upscHasUserData(data.state);
+
+              if (data.state && (cloudUpdatedAt >= localUpdatedAt || (!localHasData && cloudHasData))) {
+                window.__upscApplyCloudState(data.state, cloudUpdatedAt);
+                setSyncUI({
+                  state: 'synced',
+                  label: 'Synced',
+                  badge: 'Synced',
+                  badgeCls: 'badge-green',
+                  message: `Signed in as ${userLabel(currentUser)}`,
+                  signedIn: true,
+                  syncedAt: cloudUpdatedAt || Date.now()
+                });
+              } else {
+                await pushToCloud({ silent: true });
+              }
+            }
+
+            if (unsubSnapshot) unsubSnapshot();
+            unsubSnapshot = onSnapshot(userDocRef, (liveSnap) => {
+              if (!liveSnap.exists() || liveSnap.metadata.hasPendingWrites) return;
+              const data = liveSnap.data() || {};
+              const cloudUpdatedAt = Number(data.updatedAt) || 0;
+              if (data.clientId === window.__upscGetClientId() && cloudUpdatedAt === lastPushedAt) return;
+              const localUpdatedAtNow = window.__upscGetUpdatedAt() || 0;
+              if (data.state && cloudUpdatedAt > localUpdatedAtNow) {
+                window.__upscApplyCloudState(data.state, cloudUpdatedAt);
+                setSyncUI({
+                  state: 'synced',
+                  label: 'Synced',
+                  badge: 'Synced',
+                  badgeCls: 'badge-green',
+                  message: `Signed in as ${userLabel(currentUser)}`,
+                  signedIn: true,
+                  syncedAt: cloudUpdatedAt
+                });
+              }
+            }, (err) => {
+              setSyncUI({
+                state: 'error',
+                label: 'Error',
+                badge: 'Sync Error',
+                badgeCls: 'badge-red',
+                message: `Signed in as ${userLabel(currentUser)}`,
+                error: friendlyError(err),
+                signedIn: true
+              });
+            });
+          } catch (err) {
+            setSyncUI({
+              state: 'error',
+              label: 'Error',
+              badge: 'Sync Error',
+              badgeCls: 'badge-red',
+              message: `Signed in as ${userLabel(currentUser)}`,
+              error: friendlyError(err),
+              signedIn: true
+            });
+          }
+        }
+
+        onAuthStateChanged(auth, (user) => {
+          if (unsubSnapshot) { unsubSnapshot(); unsubSnapshot = null; }
+          clearTimeout(saveTimer);
+          currentUser = user;
+          if (user) {
+            userDocRef = doc(db, 'users', user.uid, 'data', 'tracker');
+            initialSyncAndListen();
+          } else {
+            userDocRef = null;
+            pendingSave = false;
+            setSyncUI({
+              state: 'local',
+              label: 'Sign in',
+              badge: 'Not Signed In',
+              badgeCls: 'badge-primary',
+              message: 'Sign in to back up and sync your UPSC progress across devices.',
+              signedIn: false
+            });
+          }
+        });
+
+        googleSignInBtn.addEventListener('click', async () => {
+          try {
+            await signInWithPopup(auth, googleProvider);
+            window.__upscShowToast('Signed in with Google');
+          } catch (err) {
+            if (err?.code === 'auth/popup-blocked') {
+              try {
+                await signInWithRedirect(auth, googleProvider);
+                return;
+              } catch (redirectErr) {
+                err = redirectErr;
+              }
+            }
+            setSyncUI({
+              state: 'error',
+              label: 'Error',
+              badge: 'Sign-In Error',
+              badgeCls: 'badge-red',
+              message: 'Could not sign in with Google.',
+              error: friendlyError(err),
+              signedIn: false
+            });
+          }
+        });
+
+        guestSignInBtn.addEventListener('click', async () => {
+          try {
+            await signInAnonymously(auth);
+            window.__upscShowToast('Guest cloud sync enabled');
+          } catch (err) {
+            setSyncUI({
+              state: 'error',
+              label: 'Error',
+              badge: 'Sign-In Error',
+              badgeCls: 'badge-red',
+              message: 'Could not enable guest sync.',
+              error: friendlyError(err),
+              signedIn: false
+            });
+          }
+        });
+
+        syncNowBtn.addEventListener('click', async () => {
+          if (!currentUser || !userDocRef) return;
+          clearTimeout(saveTimer);
+          await pushToCloud({ silent: false });
+        });
+
+        signOutBtn.addEventListener('click', async () => {
+          try {
+            if (pendingSave) await pushToCloud({ silent: true });
+            await signOut(auth);
+            window.__upscShowToast('Signed out (local copy kept)');
+          } catch (err) {
+            window.__upscShowToast('Sign-out failed');
+          }
+        });
+
+        window.addEventListener('online', () => {
+          if (currentUser && pendingSave) pushToCloud({ silent: true });
+        });
+
+        document.addEventListener('visibilitychange', () => {
+          if (document.visibilityState === 'hidden' && currentUser && pendingSave) {
+            clearTimeout(saveTimer);
+            pushToCloud({ silent: true });
+          }
+        });
+      } catch (err) {
+        setSyncUI({
+          state: 'error',
+          label: 'Error',
+          badge: 'Load Error',
+          badgeCls: 'badge-red',
+          message: 'Firebase SDK could not load. Using local storage.',
+          error: friendlyError(err),
+          signedIn: null
+        });
+      }
+    }
   </script>
 </body>
 </html>
