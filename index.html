@@ -447,7 +447,7 @@
       background: var(--surface);
       border-top: 1px solid var(--border);
       display: grid;
-      grid-template-columns: repeat(3, 1fr);
+      grid-template-columns: repeat(4, 1fr);
       z-index: 30;
     }
     .nav-btn {
@@ -599,10 +599,179 @@
     .cloud-err { font-size: 11.5px; color: var(--red); margin-top: 6px; line-height: 1.35; }
     .cloud-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
 
+    .focus-card {
+      background: linear-gradient(155deg, var(--surface) 0%, var(--surface-2) 100%);
+      border-color: color-mix(in srgb, var(--primary) 30%, var(--border));
+      text-align: center;
+    }
+    .focus-modes {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 4px;
+      margin-bottom: 14px;
+    }
+    .focus-ring-wrap {
+      position: relative;
+      width: 210px;
+      height: 210px;
+      margin: 10px auto 14px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .focus-ring-svg {
+      width: 210px;
+      height: 210px;
+      transform: rotate(-90deg);
+    }
+    .focus-ring-bg {
+      fill: none;
+      stroke: var(--surface-3);
+      stroke-width: 10;
+    }
+    .focus-ring-progress {
+      fill: none;
+      stroke: var(--primary);
+      stroke-width: 10;
+      stroke-linecap: round;
+      transition: stroke-dashoffset 0.35s linear, stroke 0.25s ease;
+    }
+    .focus-ring-center {
+      position: absolute;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+    .focus-time {
+      font-size: 46px;
+      font-weight: 800;
+      line-height: 1;
+      letter-spacing: -0.03em;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+    .focus-phase-label {
+      font-size: 11.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+    }
+    .focus-presets {
+      display: flex;
+      justify-content: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      margin-bottom: 12px;
+    }
+    .focus-fields {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      text-align: left;
+      margin-bottom: 12px;
+    }
+    .focus-fields select,
+    .focus-fields input {
+      width: 100%;
+      padding: 9px 10px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--surface);
+      font-size: 13px;
+      outline: none;
+    }
+    .focus-fields select:focus,
+    .focus-fields input:focus { border-color: var(--primary); }
+    .focus-controls {
+      display: flex;
+      gap: 8px;
+      justify-content: center;
+    }
+    .focus-stats-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 8px;
+      margin-bottom: 12px;
+    }
+    .focus-stat {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 10px 8px;
+      text-align: center;
+    }
+    .focus-stat-val {
+      font-size: 17px;
+      font-weight: 800;
+      font-variant-numeric: tabular-nums;
+      color: var(--text);
+    }
+    .focus-stat-lbl {
+      font-size: 10.5px;
+      color: var(--muted);
+      font-weight: 600;
+      margin-top: 2px;
+    }
+    .focus-goal-bar {
+      margin-top: 8px;
+      text-align: left;
+    }
+    .focus-goal-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-bottom: 5px;
+    }
+    .focus-log-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 11px 12px;
+      margin-bottom: 8px;
+    }
+    .focus-log-body { flex: 1; min-width: 0; }
+    .focus-log-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .focus-log-meta {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 2px;
+    }
+    .focus-sound-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-top: 10px;
+      padding-top: 10px;
+      border-top: 1px solid var(--border);
+      font-size: 12px;
+      color: var(--muted);
+    }
+
     @media (max-width: 440px) {
       .exam-days-big { font-size: 32px; }
       .summary-grid { gap: 8px; }
       .sync-pill .sync-text { display: none; }
+      .focus-fields { grid-template-columns: 1fr; }
+      .focus-ring-wrap, .focus-ring-svg { width: 190px; height: 190px; }
+      .focus-time { font-size: 40px; }
     }
   </style>
 </head>
@@ -696,6 +865,82 @@
     <section class="tab-panel" id="tab-revision">
       <div id="revisionsList"></div>
     </section>
+
+    <section class="tab-panel" id="tab-focus">
+      <div class="card focus-card">
+        <div class="focus-modes" role="tablist" aria-label="Focus timer mode">
+          <button class="seg-btn active" data-focus-mode="focus" type="button">Focus</button>
+          <button class="seg-btn" data-focus-mode="short" type="button">Short Break</button>
+          <button class="seg-btn" data-focus-mode="long" type="button">Long Break</button>
+        </div>
+
+        <div class="focus-ring-wrap">
+          <svg class="focus-ring-svg" viewBox="0 0 210 210" aria-hidden="true">
+            <circle class="focus-ring-bg" cx="105" cy="105" r="92"></circle>
+            <circle class="focus-ring-progress" id="focusRingProgress" cx="105" cy="105" r="92" stroke-dasharray="578.05" stroke-dashoffset="0"></circle>
+          </svg>
+          <div class="focus-ring-center">
+            <div class="focus-time" id="focusTimeDisplay">50:00</div>
+            <div class="focus-phase-label" id="focusPhaseLabel">Ready to Focus</div>
+          </div>
+        </div>
+
+        <div class="focus-presets" id="focusPresets"></div>
+
+        <div class="focus-fields" id="focusFieldsWrap">
+          <select id="focusSubjectSelect" aria-label="Focus subject"></select>
+          <input id="focusNoteInput" type="text" placeholder="Goal / topic (optional)" aria-label="Focus session goal" />
+        </div>
+
+        <div class="focus-controls">
+          <button class="btn" id="focusResetBtn" type="button">Reset</button>
+          <button class="btn btn-primary btn-grow" id="focusStartPauseBtn" type="button">Start Focus</button>
+          <button class="btn" id="focusLogBtn" type="button" title="Finish and log elapsed minutes">Finish</button>
+        </div>
+
+        <div class="focus-sound-row">
+          <label style="display:inline-flex;align-items:center;gap:6px;cursor:pointer;">
+            <input id="focusSoundToggle" type="checkbox" checked />
+            <span>Completion chime</span>
+          </label>
+          <button class="mini-icon" id="focusGoalEditBtn" type="button" style="width:auto;padding:0 8px;font-size:12px;font-weight:600;" title="Edit daily goal">Edit Goal</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="focus-stats-grid">
+          <div class="focus-stat">
+            <div class="focus-stat-val" id="focusTodayMin">0m</div>
+            <div class="focus-stat-lbl">Today</div>
+          </div>
+          <div class="focus-stat">
+            <div class="focus-stat-val" id="focusTodayCount">0</div>
+            <div class="focus-stat-lbl">Sessions</div>
+          </div>
+          <div class="focus-stat">
+            <div class="focus-stat-val" id="focusStreak">0d</div>
+            <div class="focus-stat-lbl">Streak</div>
+          </div>
+        </div>
+        <div class="focus-goal-bar">
+          <div class="focus-goal-row">
+            <span id="focusGoalText">Daily goal: 0 / 6h</span>
+            <span id="focusAllTimeText">Total: 0h</span>
+          </div>
+          <div class="progress-track">
+            <div class="progress-fill" id="focusGoalFill" style="width: 0%; background: var(--green);"></div>
+          </div>
+        </div>
+      </div>
+
+      <div class="chips-row" style="align-items:center;justify-content:space-between;">
+        <div style="display:flex;gap:7px;">
+          <button class="chip active" data-focus-filter="today" type="button">Today</button>
+          <button class="chip" data-focus-filter="all" type="button">All Logs</button>
+        </div>
+      </div>
+      <div id="focusSessionsList"></div>
+    </section>
   </main>
 
   <button class="fab" id="fabBtn" type="button">+ <span id="fabLabel">Subject</span></button>
@@ -709,6 +954,9 @@
     </button>
     <button class="nav-btn" data-tab="revision" type="button">
       <span class="nav-icon">🔁</span><span>Revision</span>
+    </button>
+    <button class="nav-btn" data-tab="focus" type="button">
+      <span class="nav-icon">⏱</span><span>Focus</span>
     </button>
   </nav>
 
@@ -994,7 +1242,15 @@
           { id: 'c10', label: 'Weekly mock test & error log analysis', sub: '1 test + record mistakes in error notebook', cat: 'Weekly Milestones (Sunday)', checked: false },
           { id: 'c11', label: 'Weekly CA & next week’s targets', sub: 'Consolidate notes and plan Monday–Saturday chapters', cat: 'Weekly Milestones (Sunday)', checked: false }
         ],
-        revisions: []
+        revisions: [],
+        focus: {
+          dailyGoalMin: 360,
+          focusMin: 50,
+          shortMin: 10,
+          longMin: 20,
+          sound: true,
+          sessions: []
+        }
       };
     }
 
@@ -1039,7 +1295,25 @@
           r3: Boolean(r.r3),
           correct: r.correct === '' || r.correct === undefined || r.correct === null ? '' : Math.max(0, Number(r.correct) || 0),
           total: r.total === '' || r.total === undefined || r.total === null ? '' : Math.max(0, Number(r.total) || 0)
-        })) : []
+        })) : [],
+        focus: (() => {
+          const f = raw.focus && typeof raw.focus === 'object' ? raw.focus : {};
+          return {
+            dailyGoalMin: Math.max(15, Number(f.dailyGoalMin) || 360),
+            focusMin: Math.max(1, Math.min(240, Number(f.focusMin) || 50)),
+            shortMin: Math.max(1, Math.min(60, Number(f.shortMin) || 10)),
+            longMin: Math.max(1, Math.min(120, Number(f.longMin) || 20)),
+            sound: f.sound !== undefined ? Boolean(f.sound) : true,
+            sessions: Array.isArray(f.sessions) ? f.sessions.filter(s => s && Number(s.minutes) > 0).map(s => ({
+              id: s.id || uid(),
+              subject: String(s.subject || 'General'),
+              note: String(s.note || ''),
+              minutes: Math.max(1, Math.round(Number(s.minutes) || 0)),
+              date: parseLocalDate(s.date) ? s.date : todayStr(),
+              endedAt: Number(s.endedAt) || Date.now()
+            })) : []
+          };
+        })()
       };
     }
 
@@ -1067,6 +1341,7 @@
       if (Array.isArray(st.subjects) && (st.subjects.length !== 11 || st.subjects.some(s => (Number(s.completed) || 0) > 0))) return true;
       if (Array.isArray(st.checklist) && (st.checklist.length !== 11 || st.checklist.some(c => c.checked))) return true;
       if (st.exam && Array.isArray(st.exam.milestones) && st.exam.milestones.length > 0) return true;
+      if (st.focus && Array.isArray(st.focus.sessions) && st.focus.sessions.length > 0) return true;
       return false;
     }
 
@@ -1102,6 +1377,16 @@
     let draftMilestones = [];
     let currentDayKey = todayStr();
     let toastTimer = null;
+
+    // Focus timer runtime state (non-persisted ticking state)
+    const FOCUS_RING_CIRC = 2 * Math.PI * 92; // 578.05
+    let focusMode = 'focus'; // 'focus' | 'short' | 'long'
+    let focusRunning = false;
+    let focusTotalSec = (state.focus.focusMin || 50) * 60;
+    let focusRemainSec = focusTotalSec;
+    let focusEndMs = 0;
+    let focusTickId = null;
+    let focusFilter = 'today';
 
     function showToast(msg) {
       const el = document.getElementById('toast');
@@ -1145,6 +1430,7 @@
         currentDayKey = todayStr();
         applyTheme();
         renderRevisions();
+        renderFocus();
       }
 
       const { name, date, startDate, showClock, milestones } = state.exam;
@@ -1413,6 +1699,224 @@
       }).join('');
     }
 
+    function fmtDur(min) {
+      const m = Math.max(0, Math.round(Number(min) || 0));
+      if (m < 60) return `${m}m`;
+      const h = Math.floor(m / 60);
+      const r = m % 60;
+      return r ? `${h}h ${r}m` : `${h}h`;
+    }
+
+    function fmtClockMMSS(sec) {
+      const s = Math.max(0, Math.ceil(sec));
+      const m = Math.floor(s / 60);
+      const r = s % 60;
+      return `${String(m).padStart(2, '0')}:${String(r).padStart(2, '0')}`;
+    }
+
+    function focusModeMinutes(mode) {
+      if (mode === 'short') return state.focus.shortMin;
+      if (mode === 'long') return state.focus.longMin;
+      return state.focus.focusMin;
+    }
+
+    function calcFocusStreak() {
+      const days = new Set(state.focus.sessions.map(s => s.date));
+      if (!days.size) return 0;
+      let cursor = todayStr();
+      if (!days.has(cursor)) {
+        const y = addDaysStr(cursor, -1);
+        if (!days.has(y)) return 0;
+        cursor = y;
+      }
+      let streak = 0;
+      while (days.has(cursor)) {
+        streak++;
+        cursor = addDaysStr(cursor, -1);
+      }
+      return streak;
+    }
+
+    function playFocusChime() {
+      if (!state.focus.sound) return;
+      try {
+        const Ctx = window.AudioContext || window.webkitAudioContext;
+        if (!Ctx) return;
+        const ctx = new Ctx();
+        [523.25, 659.25, 783.99].forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0.0001, ctx.currentTime + i * 0.16);
+          gain.gain.exponentialRampToValueAtTime(0.18, ctx.currentTime + i * 0.16 + 0.03);
+          gain.gain.exponentialRampToValueAtTime(0.0001, ctx.currentTime + i * 0.16 + 0.45);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + i * 0.16);
+          osc.stop(ctx.currentTime + i * 0.16 + 0.5);
+        });
+      } catch {}
+    }
+
+    function updateFocusClockUI() {
+      const timeStr = fmtClockMMSS(focusRemainSec);
+      const timeEl = document.getElementById('focusTimeDisplay');
+      const phaseEl = document.getElementById('focusPhaseLabel');
+      const ringEl = document.getElementById('focusRingProgress');
+      const startBtn = document.getElementById('focusStartPauseBtn');
+      const logBtn = document.getElementById('focusLogBtn');
+
+      timeEl.textContent = timeStr;
+      const frac = focusTotalSec > 0 ? Math.max(0, Math.min(1, focusRemainSec / focusTotalSec)) : 0;
+      ringEl.style.strokeDasharray = FOCUS_RING_CIRC.toFixed(2);
+      ringEl.style.strokeDashoffset = (FOCUS_RING_CIRC * (1 - frac)).toFixed(2);
+      ringEl.style.stroke = focusMode === 'focus' ? 'var(--primary)' : 'var(--green)';
+
+      if (focusRunning) {
+        phaseEl.textContent = focusMode === 'focus' ? 'Deep Focus…' : 'On Break…';
+        startBtn.textContent = 'Pause';
+        document.title = `${timeStr} · ${focusMode === 'focus' ? 'Focus' : 'Break'} | UPSC Daily Tracker`;
+      } else {
+        const started = focusRemainSec < focusTotalSec && focusRemainSec > 0;
+        phaseEl.textContent = started ? 'Paused' : (focusMode === 'focus' ? 'Ready to Focus' : 'Ready for Break');
+        startBtn.textContent = started ? 'Resume' : (focusMode === 'focus' ? 'Start Focus' : 'Start Break');
+        document.title = 'UPSC Daily Tracker v2';
+      }
+
+      const elapsedMin = Math.floor((focusTotalSec - focusRemainSec) / 60);
+      logBtn.style.display = focusMode === 'focus' && elapsedMin >= 1 ? 'inline-flex' : 'none';
+    }
+
+    function logFocusSession(minutes) {
+      const mins = Math.max(1, Math.round(minutes));
+      const subject = document.getElementById('focusSubjectSelect').value || 'General';
+      const note = document.getElementById('focusNoteInput').value.trim();
+      state.focus.sessions.unshift({
+        id: uid(),
+        subject,
+        note,
+        minutes: mins,
+        date: todayStr(),
+        endedAt: Date.now()
+      });
+      document.getElementById('focusNoteInput').value = '';
+      saveState();
+      renderFocus();
+      showToast(`Logged ${fmtDur(mins)} of ${subject}`);
+    }
+
+    function stopFocusTick() {
+      focusRunning = false;
+      clearInterval(focusTickId);
+      focusTickId = null;
+    }
+
+    function setFocusMode(mode, resetDuration = true) {
+      stopFocusTick();
+      focusMode = mode;
+      if (resetDuration) {
+        focusTotalSec = focusModeMinutes(mode) * 60;
+        focusRemainSec = focusTotalSec;
+      }
+      renderFocus();
+    }
+
+    function tickFocus() {
+      const leftMs = focusEndMs - Date.now();
+      if (leftMs <= 0) {
+        const completedMin = Math.round(focusTotalSec / 60);
+        stopFocusTick();
+        focusRemainSec = 0;
+        playFocusChime();
+        if (focusMode === 'focus') {
+          logFocusSession(completedMin);
+        } else {
+          showToast('Break complete! Ready to focus.');
+        }
+        focusRemainSec = focusTotalSec;
+        updateFocusClockUI();
+        return;
+      }
+      focusRemainSec = leftMs / 1000;
+      updateFocusClockUI();
+    }
+
+    function renderFocus() {
+      document.querySelectorAll('[data-focus-mode]').forEach(b => {
+        b.classList.toggle('active', b.dataset.focusMode === focusMode);
+      });
+
+      const presets = focusMode === 'focus'
+        ? [25, 45, 50, 60, 90]
+        : focusMode === 'short'
+          ? [5, 10, 15]
+          : [15, 20, 30];
+      const currentMin = focusModeMinutes(focusMode);
+      document.getElementById('focusPresets').innerHTML = presets.map(m =>
+        `<button class="chip ${currentMin === m ? 'active' : ''}" data-focus-preset="${m}" type="button">${m}m</button>`
+      ).join('') + `<button class="chip" id="focusCustomMinBtn" type="button">Custom</button>`;
+
+      document.getElementById('focusFieldsWrap').style.display = focusMode === 'focus' ? 'grid' : 'none';
+      document.getElementById('focusSoundToggle').checked = Boolean(state.focus.sound);
+
+      const sel = document.getElementById('focusSubjectSelect');
+      const prevVal = sel.value;
+      const options = [...state.subjects.map(s => s.name), 'General / Revision', 'Newspaper & CA', 'Mock Test'];
+      const uniqueOpts = [...new Set(options)];
+      sel.innerHTML = uniqueOpts.map(n => `<option>${esc(n)}</option>`).join('');
+      if (prevVal && uniqueOpts.includes(prevVal)) sel.value = prevVal;
+
+      if (!focusRunning && focusRemainSec === focusTotalSec) {
+        focusTotalSec = currentMin * 60;
+        focusRemainSec = focusTotalSec;
+      }
+      updateFocusClockUI();
+
+      // Stats
+      const today = todayStr();
+      const todaySessions = state.focus.sessions.filter(s => s.date === today);
+      const todayMin = todaySessions.reduce((sum, s) => sum + s.minutes, 0);
+      const allMin = state.focus.sessions.reduce((sum, s) => sum + s.minutes, 0);
+      const goalMin = Math.max(15, state.focus.dailyGoalMin || 360);
+      const goalPct = Math.min(100, Math.round((todayMin / goalMin) * 100));
+
+      document.getElementById('focusTodayMin').textContent = fmtDur(todayMin);
+      document.getElementById('focusTodayCount').textContent = String(todaySessions.length);
+      document.getElementById('focusStreak').textContent = `${calcFocusStreak()}d`;
+      document.getElementById('focusGoalText').textContent = `Daily goal: ${fmtDur(todayMin)} / ${fmtDur(goalMin)} (${goalPct}%)`;
+      document.getElementById('focusAllTimeText').textContent = `Total: ${fmtDur(allMin)}`;
+      document.getElementById('focusGoalFill').style.width = `${goalPct}%`;
+
+      document.querySelectorAll('[data-focus-filter]').forEach(b => {
+        b.classList.toggle('active', b.dataset.focusFilter === focusFilter);
+      });
+
+      const list = focusFilter === 'today' ? todaySessions : state.focus.sessions;
+      const listEl = document.getElementById('focusSessionsList');
+      if (!list.length) {
+        listEl.innerHTML = `<div class="empty-state">${focusFilter === 'today' ? 'No focus sessions logged today yet.<br/>Hit <strong>Start Focus</strong> to begin your first block!' : 'No focus sessions logged yet.'}</div>`;
+        return;
+      }
+
+      listEl.innerHTML = list.map(s => {
+        const subObj = state.subjects.find(x => x.name === s.subject);
+        const color = subObj ? subObj.color : 'var(--primary)';
+        const tStr = new Date(s.endedAt || Date.now()).toLocaleTimeString('en-IN', { hour: '2-digit', minute: '2-digit' });
+        return `
+          <div class="focus-log-item">
+            <span class="dot" style="background: ${esc(color)}"></span>
+            <div class="focus-log-body">
+              <div class="focus-log-title">${esc(s.subject)}${s.note ? ` · ${esc(s.note)}` : ''}</div>
+              <div class="focus-log-meta">${fmtShort(s.date)} at ${tStr}</div>
+            </div>
+            <span class="badge badge-primary">${fmtDur(s.minutes)}</span>
+            <button class="mini-icon" data-focus-del="${esc(s.id)}" title="Delete session" type="button">🗑</button>
+          </div>
+        `;
+      }).join('');
+    }
+
     function renderAll() {
       applyTheme();
       renderExamTimer();
@@ -1420,6 +1924,7 @@
       renderSubjects();
       renderPlanner();
       renderRevisions();
+      renderFocus();
     }
 
     function switchTab(tab) {
@@ -1427,7 +1932,13 @@
       document.querySelectorAll('.tab-panel').forEach(p => p.classList.remove('active'));
       document.getElementById(`tab-${tab}`).classList.add('active');
       document.querySelectorAll('.nav-btn').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
-      document.getElementById('fabLabel').textContent = tab === 'subjects' ? 'Subject' : tab === 'planner' ? 'Task' : 'Topic';
+      const fab = document.getElementById('fabBtn');
+      if (tab === 'focus') {
+        fab.style.display = 'none';
+      } else {
+        fab.style.display = 'inline-flex';
+        document.getElementById('fabLabel').textContent = tab === 'subjects' ? 'Subject' : tab === 'planner' ? 'Task' : 'Topic';
+      }
     }
 
     function openSheet(id) {
@@ -1702,9 +2213,103 @@
       e.target.value = '';
     });
     document.getElementById('resetAllBtn').addEventListener('click', () => {
-      if (!confirm('Reset all subjects, checklist, revision log, and exam countdown?')) return;
+      if (!confirm('Reset all subjects, checklist, revision log, focus sessions, and exam countdown?')) return;
+      stopFocusTick();
       state = defaultState();
+      focusTotalSec = state.focus.focusMin * 60;
+      focusRemainSec = focusTotalSec;
       saveState(); renderAll(); closeSheets(); showToast('All data reset');
+    });
+
+    // Focus tab event listeners
+    document.querySelectorAll('[data-focus-mode]').forEach(btn => {
+      btn.addEventListener('click', () => setFocusMode(btn.dataset.focusMode));
+    });
+    document.getElementById('focusPresets').addEventListener('click', e => {
+      const preset = e.target.closest('[data-focus-preset]');
+      if (preset) {
+        const mins = Number(preset.dataset.focusPreset);
+        if (focusMode === 'short') state.focus.shortMin = mins;
+        else if (focusMode === 'long') state.focus.longMin = mins;
+        else state.focus.focusMin = mins;
+        stopFocusTick();
+        focusTotalSec = mins * 60;
+        focusRemainSec = focusTotalSec;
+        saveState();
+        renderFocus();
+        return;
+      }
+      if (e.target.closest('#focusCustomMinBtn')) {
+        const raw = prompt('Enter custom duration in minutes (1–240):', String(focusModeMinutes(focusMode)));
+        if (raw === null) return;
+        const mins = Math.max(1, Math.min(240, parseInt(raw, 10) || 0));
+        if (!mins) return showToast('Enter a valid number of minutes');
+        if (focusMode === 'short') state.focus.shortMin = Math.min(60, mins);
+        else if (focusMode === 'long') state.focus.longMin = Math.min(120, mins);
+        else state.focus.focusMin = mins;
+        stopFocusTick();
+        focusTotalSec = (focusMode === 'short' ? state.focus.shortMin : focusMode === 'long' ? state.focus.longMin : state.focus.focusMin) * 60;
+        focusRemainSec = focusTotalSec;
+        saveState();
+        renderFocus();
+      }
+    });
+    document.getElementById('focusStartPauseBtn').addEventListener('click', () => {
+      if (focusRunning) {
+        focusRemainSec = Math.max(0, (focusEndMs - Date.now()) / 1000);
+        stopFocusTick();
+        updateFocusClockUI();
+      } else {
+        if (focusRemainSec <= 0) focusRemainSec = focusTotalSec;
+        focusRunning = true;
+        focusEndMs = Date.now() + focusRemainSec * 1000;
+        focusTickId = setInterval(tickFocus, 250);
+        updateFocusClockUI();
+      }
+    });
+    document.getElementById('focusResetBtn').addEventListener('click', () => {
+      stopFocusTick();
+      focusTotalSec = focusModeMinutes(focusMode) * 60;
+      focusRemainSec = focusTotalSec;
+      updateFocusClockUI();
+    });
+    document.getElementById('focusLogBtn').addEventListener('click', () => {
+      const elapsedMin = Math.floor((focusTotalSec - focusRemainSec) / 60);
+      if (elapsedMin < 1) return showToast('Run timer for at least 1 min to log');
+      stopFocusTick();
+      logFocusSession(elapsedMin);
+      focusTotalSec = focusModeMinutes(focusMode) * 60;
+      focusRemainSec = focusTotalSec;
+      updateFocusClockUI();
+    });
+    document.getElementById('focusSoundToggle').addEventListener('change', e => {
+      state.focus.sound = e.target.checked;
+      saveState();
+    });
+    document.getElementById('focusGoalEditBtn').addEventListener('click', () => {
+      const curHours = (state.focus.dailyGoalMin / 60).toFixed(1).replace(/\.0$/, '');
+      const raw = prompt('Daily focus goal in hours (e.g., 6 or 8.5):', curHours);
+      if (raw === null) return;
+      const hrs = parseFloat(raw);
+      if (isNaN(hrs) || hrs <= 0 || hrs > 20) return showToast('Enter hours between 0.25 and 20');
+      state.focus.dailyGoalMin = Math.max(15, Math.round(hrs * 60));
+      saveState();
+      renderFocus();
+      showToast(`Daily focus goal set to ${fmtDur(state.focus.dailyGoalMin)}`);
+    });
+    document.querySelectorAll('[data-focus-filter]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        focusFilter = btn.dataset.focusFilter;
+        renderFocus();
+      });
+    });
+    document.getElementById('focusSessionsList').addEventListener('click', e => {
+      const del = e.target.closest('[data-focus-del]');
+      if (!del) return;
+      state.focus.sessions = state.focus.sessions.filter(s => s.id !== del.dataset.focusDel);
+      saveState();
+      renderFocus();
+      showToast('Focus session removed');
     });
 
     renderAll();
